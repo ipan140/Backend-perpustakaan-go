@@ -2,11 +2,12 @@ package seeder
 
 import (
 	"log"
+	"time"
+
 	"library-backend/config"
 	"library-backend/internal/models"
 )
 
-// Seed initial data
 func Seed() {
 	db := config.DB
 
@@ -23,8 +24,9 @@ func Seed() {
 		{Name: "Agatha Christie"},
 	}
 
-	for _, author := range authors {
-		db.FirstOrCreate(&author, models.Author{Name: author.Name})
+	// Save and retrieve updated authors (with ID)
+	for i := range authors {
+		db.FirstOrCreate(&authors[i], models.Author{Name: authors[i].Name})
 	}
 
 	// ================= Categories =================
@@ -34,19 +36,34 @@ func Seed() {
 		{Name: "Science Fiction"},
 	}
 
-	for _, category := range categories {
-		db.FirstOrCreate(&category, models.Category{Name: category.Name})
+	for i := range categories {
+		db.FirstOrCreate(&categories[i], models.Category{Name: categories[i].Name})
 	}
 
 	// ================= Books =================
 	books := []models.Book{
-		{Title: "Harry Potter and the Philosopher's Stone", AuthorID: 1, CategoryID: 1, Stock: 10},
-		{Title: "A Game of Thrones", AuthorID: 2, CategoryID: 1, Stock: 5},
-		{Title: "Murder on the Orient Express", AuthorID: 3, CategoryID: 2, Stock: 7},
+		{
+			Title:      "Harry Potter and the Philosopher's Stone",
+			AuthorID:   authors[0].ID,
+			CategoryID: categories[0].ID,
+			Stock:      10,
+		},
+		{
+			Title:      "A Game of Thrones",
+			AuthorID:   authors[1].ID,
+			CategoryID: categories[0].ID,
+			Stock:      5,
+		},
+		{
+			Title:      "Murder on the Orient Express",
+			AuthorID:   authors[2].ID,
+			CategoryID: categories[1].ID,
+			Stock:      7,
+		},
 	}
 
-	for _, book := range books {
-		db.FirstOrCreate(&book, models.Book{Title: book.Title})
+	for i := range books {
+		db.FirstOrCreate(&books[i], models.Book{Title: books[i].Title})
 	}
 
 	// ================= Members =================
@@ -55,8 +72,26 @@ func Seed() {
 		{Name: "Bob", Email: "bob@example.com", Phone: "082345678901"},
 	}
 
-	for _, member := range members {
-		db.FirstOrCreate(&member, models.Member{Email: member.Email})
+	for i := range members {
+		db.FirstOrCreate(&members[i], models.Member{Email: members[i].Email})
+	}
+
+	// ================= Loans (opsional) =================
+	// Hanya buat loan awal jika stock cukup
+	for i := 0; i < 2; i++ {
+		loan := models.Loan{
+			BookID:   books[i].ID,
+			MemberID: members[i].ID,
+			Status:   "borrowed",
+			LoanDate: time.Now(),
+		}
+		db.FirstOrCreate(&loan, models.Loan{BookID: loan.BookID, MemberID: loan.MemberID})
+		// Kurangi stock buku
+		var book models.Book
+		if err := db.First(&book, books[i].ID).Error; err == nil {
+			book.Stock -= 1
+			db.Save(&book)
+		}
 	}
 
 	log.Println("Seeding completed!")

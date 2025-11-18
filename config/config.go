@@ -5,7 +5,7 @@ import (
 	"log"
 	"os"
 
-	"gorm.io/driver/postgres"
+	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 
 	"github.com/joho/godotenv"
@@ -21,7 +21,7 @@ func LoadConfig() {
 	}
 }
 
-// ================= Connect PostgreSQL =================
+// ================= Connect MySQL =================
 func ConnectDB() {
 	LoadConfig()
 
@@ -30,23 +30,26 @@ func ConnectDB() {
 	user := os.Getenv("DB_USER")
 	pass := os.Getenv("DB_PASS")
 	dbname := os.Getenv("DB_NAME")
-	timezone := os.Getenv("DB_TIMEZONE") // optional, default Asia/Jakarta
-	if timezone == "" {
-		timezone = "Asia/Jakarta"
-	}
 
+	// 🔥 Tambahkan debug ini:
+	fmt.Println("DEBUG HOST =", host)
+	fmt.Println("DEBUG PORT =", port)
+	fmt.Println("DEBUG USER =", user)
+	fmt.Println("DEBUG NAME =", dbname)
+
+	// MySQL DSN format
 	dsn := fmt.Sprintf(
-		"host=%s port=%s user=%s password=%s dbname=%s sslmode=disable TimeZone=%s",
-		host, port, user, pass, dbname, timezone,
+		"%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Local",
+		user, pass, host, port, dbname,
 	)
 
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
+	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
 	if err != nil {
-		log.Fatal("Failed to connect to database:", err)
+		log.Fatal("❌ Failed to connect to MySQL:", err)
 	}
 
 	DB = db
-	log.Println("PostgreSQL connected successfully!")
+	log.Println("✅ MySQL connected successfully!")
 }
 
 // ================= Auto Migrate =================
@@ -60,5 +63,5 @@ func AutoMigrate(models ...interface{}) {
 		log.Fatal("Auto migration failed:", err)
 	}
 
-	log.Println("Database migrated successfully!")
+	log.Println("✅ Database migrated successfully!")
 }

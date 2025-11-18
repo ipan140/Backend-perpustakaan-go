@@ -12,12 +12,11 @@ type LoanService struct {
 	DB *gorm.DB
 }
 
-// Constructor
 func NewLoanService(db *gorm.DB) *LoanService {
 	return &LoanService{DB: db}
 }
 
-// ================= BORROW =================
+// Borrow a book
 func (s *LoanService) Borrow(loan *models.Loan) (*models.Loan, error) {
 	var book models.Book
 
@@ -29,13 +28,16 @@ func (s *LoanService) Borrow(loan *models.Loan) (*models.Loan, error) {
 		return nil, errors.New("book out of stock")
 	}
 
+	// Kurangi stock
 	book.Stock -= 1
 	if err := s.DB.Save(&book).Error; err != nil {
 		return nil, err
 	}
 
+	// Set status & loan date
 	loan.Status = "borrowed"
 	loan.LoanDate = time.Now()
+	loan.ReturnDate = time.Time{} // kosong
 
 	if err := s.DB.Create(loan).Error; err != nil {
 		return nil, err
@@ -44,7 +46,7 @@ func (s *LoanService) Borrow(loan *models.Loan) (*models.Loan, error) {
 	return loan, nil
 }
 
-// ================= RETURN =================
+// Return a book
 func (s *LoanService) ReturnBook(id uint) (*models.Loan, error) {
 	var loan models.Loan
 	if err := s.DB.First(&loan, id).Error; err != nil {
@@ -52,7 +54,7 @@ func (s *LoanService) ReturnBook(id uint) (*models.Loan, error) {
 	}
 
 	if loan.Status == "returned" {
-		return nil, errors.New("already returned")
+		return nil, errors.New("book already returned")
 	}
 
 	loan.Status = "returned"
@@ -61,6 +63,7 @@ func (s *LoanService) ReturnBook(id uint) (*models.Loan, error) {
 		return nil, err
 	}
 
+	// Update book stock
 	var book models.Book
 	if err := s.DB.First(&book, loan.BookID).Error; err == nil {
 		book.Stock += 1
@@ -70,7 +73,7 @@ func (s *LoanService) ReturnBook(id uint) (*models.Loan, error) {
 	return &loan, nil
 }
 
-// ================= GET ALL =================
+// Get all loans
 func (s *LoanService) GetAll() ([]models.Loan, error) {
 	var loans []models.Loan
 	if err := s.DB.Find(&loans).Error; err != nil {

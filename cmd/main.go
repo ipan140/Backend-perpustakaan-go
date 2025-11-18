@@ -5,22 +5,23 @@ import (
 	"log"
 	"os"
 
+	"github.com/gin-contrib/cors" // ✅ tambahkan CORS
 	"github.com/gin-gonic/gin"
 
 	"library-backend/config"
 	"library-backend/internal/models"
 	"library-backend/internal/routes"
-	"library-backend/seeder" // ← import seeder
+	"library-backend/seeder"
 )
 
 func main() {
-	// Load .env dulu
+	// ================= Load config =================
 	config.LoadConfig()
 
-	// Connect ke database (pakai global DB)
+	// ================= Connect MySQL =================
 	config.ConnectDB()
 
-	// Auto migrate semua model
+	// ================= Auto migrate =================
 	config.AutoMigrate(
 		&models.Book{},
 		&models.Author{},
@@ -29,16 +30,24 @@ func main() {
 		&models.Loan{},
 	)
 
-	// ================= Seed initial data =================
+	// ================= Seed data =================
 	seeder.Seed()
 
-	// Init Gin engine
+	// ================= Init Gin =================
 	r := gin.Default()
 
-	// Daftarkan routes, kirim DB global
+	// ======= CORS middleware =======
+	r.Use(cors.New(cors.Config{
+		AllowOrigins:     []string{"*"}, // sementara semua origin boleh
+		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowHeaders:     []string{"Origin", "Content-Type"},
+		AllowCredentials: true,
+	}))
+
+	// ================= Register routes =================
 	routes.RegisterRoutes(r, config.DB)
 
-	// Ambil PORT dari .env atau default 8080
+	// ================= App port =================
 	port := os.Getenv("APP_PORT")
 	if port == "" {
 		port = "8080"
@@ -46,7 +55,7 @@ func main() {
 
 	log.Printf("🚀 Server running on http://localhost:%s", port)
 
-	// Run server
+	// ================= Run server =================
 	if err := r.Run(fmt.Sprintf(":%s", port)); err != nil {
 		log.Fatalf("❌ Failed to start server: %v", err)
 	}
